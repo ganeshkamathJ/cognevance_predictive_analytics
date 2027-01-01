@@ -36,6 +36,22 @@ def test_serialized_model_agrees_with_metadata_and_evaluation(bundle, tmp_path):
     assert predict_customers(bundle, [customer]) == predict_customers(loaded, [customer])
 
 
+def test_expanded_comparison_keeps_protocol_and_selects_by_cv_only():
+    original = json.loads((METRICS / "evaluation_original.json").read_text(encoding="utf-8"))
+    expanded = json.loads((METRICS / "evaluation.json").read_text(encoding="utf-8"))
+    assert expanded["experiment"] == "expanded"
+    assert original["seed"] == expanded["seed"]
+    assert original["splits"] == expanded["splits"]
+    rows = expanded["cv"]
+    assert [row["model"] for row in rows] == [
+        *(row["model"] for row in original["cv"]),
+        "Gradient boosting",
+        "MLP",
+    ]
+    assert all(len(row["ap_folds"]) == 5 and 0 <= row["accuracy_mean"] <= 1 for row in rows)
+    assert expanded["model"]["model"] == max(rows, key=lambda row: row["ap_mean"])["model"]
+
+
 def test_invalid_and_missing_artifacts(tmp_path):
     path = tmp_path / "broken.joblib"
     with pytest.raises(ArtifactError, match="Model not found"):

@@ -1,7 +1,7 @@
 {
-  "version": "telco-1-16320c9c",
-  "model": "Random forest + engineered",
-  "threshold": 0.35,
+  "version": "telco-2-16320c9c",
+  "model": "Gradient boosting",
+  "threshold": 0.25,
   "probability_method": "raw",
   "sklearn_version": "1.9.0",
   "source_sha256": "16320c9c1ec72448db59aa0a26a0b95401046bef5d02fd3aeb906448e3055e91",

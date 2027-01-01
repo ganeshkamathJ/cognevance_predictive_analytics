@@ -263,6 +263,7 @@ def batch(bundle: dict) -> None:
 def model_evaluation(metrics: dict) -> None:
     test, policy = metrics["test"], metrics["policy"]
     st.write(f"**{metrics['model']['model']}** · selected by mean fit-only CV average precision.")
+    st.caption("Expanded comparison: seven configurations on the original five training folds.")
     left, center, right = st.columns(3)
     left.metric("Test average precision", f"{test['scores']['average_precision']:.3f}")
     center.metric("Test ROC-AUC", f"{test['scores']['roc_auc']:.3f}")
@@ -280,9 +281,16 @@ def model_evaluation(metrics: dict) -> None:
             f"ROC-AUC {test['baseline']['roc_auc']:.3f}, Brier {test['baseline']['brier']:.3f}."
         )
         cv = pd.DataFrame(metrics["cv"])[
-            ["model", "ap_mean", "ap_std", "roc_auc_mean", "brier_mean"]
+            ["model", "ap_mean", "ap_std", "roc_auc_mean", "brier_mean", "accuracy_mean"]
         ]
-        cv.columns = ["Model", "Mean AP", "AP fold SD", "Mean ROC-AUC", "Mean Brier"]
+        cv.columns = [
+            "Model",
+            "Mean AP",
+            "AP fold SD",
+            "Mean ROC-AUC",
+            "Mean Brier",
+            "Mean accuracy",
+        ]
         st.dataframe(cv.round(4), hide_index=True)
         pr = pd.DataFrame(test["curves"]["pr"]).reset_index(names="order")
         chart(

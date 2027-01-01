@@ -8,11 +8,12 @@ import pandas as pd
 import sklearn
 from scipy.special import logit
 from sklearn.dummy import DummyClassifier
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import brier_score_loss
+from sklearn.metrics import average_precision_score, brier_score_loss
 from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import Pipeline
 
 from src.config import (
@@ -30,6 +31,7 @@ from src.evaluate import (
     choose_threshold,
     decision_metrics,
     discrimination_curves,
+    make_architecture_figure,
     make_figures,
     reliability,
     score_metrics,
@@ -63,6 +65,25 @@ def select_candidate(
         "Logistic regression + engineered": build_pipeline(logistic, engineered=True),
         "Random forest": build_pipeline(forest),
         "Random forest + engineered": build_pipeline(forest, engineered=True),
+        "Gradient boosting": build_pipeline(
+            GradientBoostingClassifier(
+                n_estimators=100,
+                max_depth=2,
+                min_samples_leaf=12,
+                random_state=SEED,
+            )
+        ),
+        "MLP": build_pipeline(
+            MLPClassifier(
+                hidden_layer_sizes=(24,),
+                alpha=0.01,
+                max_iter=180,
+                early_stopping=True,
+                validation_fraction=0.15,
+                n_iter_no_change=12,
+                random_state=SEED,
+            )
+        ),
     }
     cv = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=SEED)
     rows = []
@@ -73,7 +94,7 @@ def select_candidate(
             y_fit,
             cv=cv,
             error_score="raise",
-            scoring=("average_precision", "roc_auc", "neg_brier_score"),
+            scoring=("average_precision", "roc_auc", "neg_brier_score", "accuracy"),
         )
         ap = metrics["test_average_precision"]
         row = {
@@ -83,6 +104,7 @@ def select_candidate(
             "ap_folds": ap.tolist(),
             "roc_auc_mean": float(metrics["test_roc_auc"].mean()),
             "brier_mean": float(-metrics["test_neg_brier_score"].mean()),
+            "accuracy_mean": float(metrics["test_accuracy"].mean()),
         }
         rows.append(row)
         logger.info("%s: CV AP %.4f (+/- %.4f)", name, row["ap_mean"], row["ap_std"])
@@ -161,13 +183,19 @@ def train() -> None:
     x_test, y_test = partitions(splits["test"])
     raw_test = pipeline.predict_proba(x_test)[:, 1]
     adjusted_test = calibrated_scores(raw_test, sigmoid)
-    scores = adjusted_test if method == "sigmoid" else raw_test
+    calibrator = model_bundle["calibrator"]
+    scores = adjusted_test if calibrator is not None else raw_test
     baseline = np.full(len(y_test), float(y_fit.mean()))
+
+    def served_average_precision(estimator, inputs, target) -> float:
+        probabilities = calibrated_scores(estimator.predict_proba(inputs)[:, 1], calibrator)
+        return float(average_precision_score(target, probabilities))
+
     importance = permutation_importance(
         pipeline,
         x_test,
         y_test,
-        scoring="average_precision",
+        scoring=served_average_precision,
         n_repeats=8,
         random_state=SEED,
     )
@@ -176,6 +204,7 @@ def train() -> None:
     profile_overlap = x_test.merge(seen, how="left", on=list(FEATURES))["in_fit"].notna().sum()
     metrics = {
         "model": metadata,
+        "experiment": "expanded",
         "seed": SEED,
         "cv": cv_rows,
         "splits": {
@@ -215,6 +244,7 @@ def train() -> None:
     write_json(METRICS / "eda_fit.json", describe(splits["fit"]))
     write_json(METRICS / "eda_full.json", describe(frame))
     make_figures(splits["fit"], metrics)
+    make_architecture_figure()
     logger.info("Frozen model: %s; probability=%s, threshold=%.2f", winner, method, threshold)
     logger.info("Held-out metrics: %s", metrics["test"]["scores"])
 

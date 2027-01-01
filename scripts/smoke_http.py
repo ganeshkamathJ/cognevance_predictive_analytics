@@ -6,7 +6,7 @@ import logging
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from src.config import METRICS
+from src.config import METADATA_PATH, METRICS
 from src.data import write_json
 from src.predict import EXAMPLE_CUSTOMER
 
@@ -35,13 +35,15 @@ def main() -> None:
     parser.add_argument("--api", default="http://127.0.0.1:8000")
     parser.add_argument("--dashboard", default="http://127.0.0.1:8501")
     args = parser.parse_args()
+    metadata = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
+    second_customer = dict(EXAMPLE_CUSTOMER, Contract="Two year")
     requests = (
         ("health", "/health", None, 200),
         ("single", "/predict", EXAMPLE_CUSTOMER, 200),
         (
             "batch",
             "/predict/batch",
-            {"customers": [EXAMPLE_CUSTOMER, dict(EXAMPLE_CUSTOMER, Contract="Two year")]},
+            {"customers": [EXAMPLE_CUSTOMER, second_customer]},
             200,
         ),
         ("missing", "/predict", {}, 422),
@@ -70,11 +72,24 @@ def main() -> None:
             result["response"] = {"detail": body["detail"][:1], "total_errors": len(body["detail"])}
         results[name] = result
     single = results["single"]["response"]
-    first, second = results["batch"]["response"]["predictions"]
-    if abs(first["churn_probability"] - single["churn_probability"]) > 1e-12:
-        raise RuntimeError("Single and batch probabilities disagree.")
-    if not (first["flagged"] and not second["flagged"]):
-        raise RuntimeError("Expected examples on opposite sides of the review threshold.")
+    batch = results["batch"]["response"]
+    if any(
+        result["model_version"] != metadata["version"]
+        for result in (single, batch, results["health"]["response"])
+    ):
+        raise RuntimeError("Running API does not match on-disk metadata; restart it.")
+    status, second = call(args.api, "/predict", second_customer)
+    if status != 200:
+        raise RuntimeError("Second customer could not be scored individually.")
+    for observed, expected in zip(batch["predictions"], (single, second), strict=True):
+        probability = observed["churn_probability"]
+        if (
+            abs(probability - expected["churn_probability"]) > 1e-12
+            or observed["threshold"] != metadata["threshold"]
+            or observed["flagged"] is not (probability >= metadata["threshold"])
+            or observed["model_version"] != metadata["version"]
+        ):
+            raise RuntimeError("Batch result disagrees with single inference or policy.")
     status, body = call(args.dashboard, "/_stcore/health")
     if status != 200 or body.strip() != "ok":
         raise RuntimeError("Streamlit health endpoint did not report ok.")

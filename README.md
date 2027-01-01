@@ -14,27 +14,33 @@ python -m src.data --download
 python -m src.train
 ```
 
-On macOS/Linux use `source .venv/bin/activate`. The download verifies the pinned CSV digest. Training rebuilds `models/best_model.joblib` and updates the model metadata, metrics and charts. The raw file and joblib are deliberately excluded from Git. A trained local joblib bundle is present in the submission workspace; load only artifacts you trust.
+On macOS/Linux use `source .venv/bin/activate`. A fresh clone contains the evaluation JSON, figures and metadata, but deliberately not the IBM CSV or joblib binary. The download verifies the pinned CSV digest. Training regenerates `models/best_model.joblib`, `models/model_metadata.json`, the current evaluation and EDA JSON, and the figures. The archived original results are not overwritten. Load only artifacts you trust.
 
-**Architecture:** IBM CSV → schema checks and stratified splits → scikit-learn preprocessing and classifier → local joblib bundle → shared inference in FastAPI and Streamlit. The API loads once per worker; Streamlit calls the inference code directly and also reads the historical CSV and saved evaluation evidence.
+![Pipeline diagram from pinned CSV through training, evaluation, and shared local inference](reports/figures/architecture.png)
+
+The API loads once per worker; Streamlit calls the shared inference code directly. The dashboard also reads the historical CSV and saved evaluation evidence.
 
 ## What was measured
 
 The seed-42 fit/calibration/policy/test partitions contain 4,225 / 704 / 705 / 1,409 rows. The [EDA notebook](notebooks/01_exploratory_data_analysis.ipynb) uses only fit data. IDs and targets are excluded from model inputs. The 11 blank totals in the full sample all occur at zero tenure; these become zero. Other missing numeric values use a fold median; missing categories use a fold mode. Scaling and one-hot encoding are also fitted inside each CV fold. Unseen string categories use an all-zero encoding for that field, and are not guaranteed to yield reliable scores.
 
-| Candidate | Five-fold mean AP | AP fold SD | Mean ROC-AUC | Mean Brier ↓ |
-|---|---:|---:|---:|---:|
-| Prior baseline | .2653 | .0005 | .5000 | .1949 |
-| Logistic regression | .6665 | .0247 | .8481 | .1346 |
-| Logistic regression + engineered | .6663 | .0236 | .8481 | .1346 |
-| Random forest | .6708 | .0092 | .8475 | .1343 |
-| Random forest + engineered | .6712 | .0073 | .8485 | .1342 |
+| Candidate | Five-fold mean AP | AP fold SD | Mean ROC-AUC | Mean Brier ↓ | Mean accuracy |
+|---|---:|---:|---:|---:|---:|
+| Prior baseline | .2653 | .0005 | .5000 | .1949 | .7347 |
+| Logistic regression | .6665 | .0247 | .8481 | .1346 | .8026 |
+| Logistic regression + engineered | .6663 | .0236 | .8481 | .1346 | .8024 |
+| Random forest | .6708 | .0092 | .8475 | .1343 | .8066 |
+| Random forest + engineered | .6712 | .0073 | .8485 | .1342 | .8047 |
+| Gradient boosting | **.6719** | .0181 | .8499 | .1337 | .8040 |
+| MLP | .6424 | .0347 | .8335 | .1405 | .7920 |
 
-The forest with add-on count and monthly charge gap had the highest mean average precision (AP). The forest’s gain was about .0004, and logistic regression did not improve: **the incremental value of feature engineering is inconclusive**. Sigmoid calibration was fitted on the calibration partition and compared on policy validation; raw scores had lower Brier (.1364 versus .1367) and were retained. The .35 threshold minimized an illustrative cost of `3 × FN + FP` over the validation grid. Neither choice used the test labels.
+The expanded experiment kept the original fit partition and five folds. Two fixed configurations were added on the base features: 100 shallow gradient-boosting stages and a 24-unit single-hidden-layer MLP (at most 180 iterations, with early stopping on an internal subset of the fold-training rows). No TensorFlow, new dependencies, or hyperparameter search. Accuracy uses each estimator’s default class decision; **mean AP** selects the winner. Gradient boosting led the original engineered forest by about .0006 AP, small relative to fold variability. The original feature ablations still show no clear benefit. See the [unaltered original evaluation](reports/metrics/evaluation_original.json).
 
-On the frozen holdout, **AP .6525, ROC-AUC .8416, Brier .1367** versus the constant-prior baseline’s **.2654, .5000, .1950**. AP is a summary of the precision–recall curve, not a trapezoidal PR area. At the .35 cutoff, precision was **55.5%**, recall **71.4%**, F1 **.6246**, and accuracy **77.2%** (TP 267, FP 214, FN 107, TN 821). Compared to .50, it caught 95 more churn cases at the cost of 128 more false positives. These are benchmark decisions, not estimated retention savings.
+Raw probabilities had lower policy-validation Brier than sigmoid (.1365 vs .1369). The **.25** threshold minimized the illustrative `3 × FN + FP` cost over the validation grid. Neither choice used test labels. The fixed holdout was reused after freezing the expanded model and policy; it is not a new blind test.
 
-Global permutation importance ranked tenure, contract and total charges highest. This measures reliance on shuffled variables, not causation or the reason for an individual prediction. See [full metrics](reports/metrics/evaluation.json), [figures](reports/figures/), and the [technical report](reports/project_report.pdf).
+On the holdout, **AP .6677, ROC-AUC .8462, Brier .1352** versus the constant-prior baseline’s **.2654, .5000, .1950**. At .25, precision was **51.0%**, recall **79.4%**, F1 **.6213**, and accuracy **74.3%** (TP 297, FP 285, FN 77, TN 750). Compared to .50, it caught 110 more churn cases and added 189 false positives. These are benchmark decisions, not estimated retention savings.
+
+Global permutation importance ranked tenure, contract and internet service highest. Importance measures reliance, not causation or the reason for an individual prediction. See [expanded metrics](reports/metrics/evaluation.json), [figures](reports/figures/), and the [technical report](reports/project_report.pdf).
 
 ## Run the local dashboard and API
 
@@ -55,7 +61,7 @@ python -m scripts.smoke_http
 The smoke script sends real localhost HTTP requests and saves the [complete example requests and responses](reports/metrics/http_verification.json). Actual `POST /predict` response for the illustrative single record:
 
 ```json
-{"churn_probability":0.6392108711061862,"flagged":true,"threshold":0.35,"model_version":"telco-1-16320c9c"}
+{"churn_probability":0.6256876986137332,"flagged":true,"threshold":0.25,"model_version":"telco-2-16320c9c"}
 ```
 
 Docker support is provided: run `docker compose up --build` after acquiring data and training. The services mount the artifacts read-only and bind published ports to loopback. **Docker was not available for execution in the verification environment.** No cloud deployment is claimed. Do not expose the unauthenticated demo or upload real customer data.

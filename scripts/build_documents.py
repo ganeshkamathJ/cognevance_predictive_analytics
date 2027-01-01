@@ -39,7 +39,7 @@ def metrics_file(name: str) -> dict:
 
 def experiments(metrics: dict, *, short: bool = False) -> list[list[str]]:
     return [
-        ["Candidate", "Mean AP", "Fold SD", "ROC-AUC", "Brier"],
+        ["Candidate", "Mean AP", "Fold SD", "ROC-AUC", "Brier", "Accuracy"],
         *[
             [
                 row["model"].replace("regression", "reg.") if short else row["model"],
@@ -47,6 +47,7 @@ def experiments(metrics: dict, *, short: bool = False) -> list[list[str]]:
                 f"{row['ap_std']:.4f}",
                 f"{row['roc_auc_mean']:.4f}",
                 f"{row['brier_mean']:.4f}",
+                f"{row['accuracy_mean']:.4f}",
             ]
             for row in metrics["cv"]
         ],
@@ -188,10 +189,10 @@ def pdf_report(metrics: dict, eda: dict, fit: dict, http: dict) -> None:
     para(
         f"This project scores which accounts resemble observed churn cases using the IBM "
         f"fictional telco sample ({eda['rows']:,} accounts, {eda['churn_rate']:.1%} labeled "
-        "churn). Five-fold stratified cross-validation compared a prior-only baseline, logistic "
-        "regression and a random forest, with and without two derived features. The forest "
-        f"with the derived features ranked first by mean average precision; its advantage "
-        f"over the plain forest was small. The frozen holdout gave {headline} and Brier "
+        "churn). The expanded experiment adds gradient boosting and a small MLP to the original "
+        "prior, logistic and forest comparisons. Five-fold training cross-validation selected "
+        f"{artifact['model'].lower()} by mean average precision. The fixed holdout gave "
+        f"{headline} and Brier "
         f"{scores['brier']:.3f}. The report documents the split, probability checks, decision "
         "tradeoffs, global feature reliance, and local application verification."
     )
@@ -280,6 +281,7 @@ def pdf_report(metrics: dict, eda: dict, fit: dict, http: dict) -> None:
     )
 
     section("04 / ARCHITECTURE", "From source file to local scoring")
+    image(FIGURES / "architecture.png", "Figure 2. Offline training, evaluation and local serving.")
     table(
         [
             ["Stage", "Implementation", "Output"],
@@ -322,15 +324,19 @@ def pdf_report(metrics: dict, eda: dict, fit: dict, http: dict) -> None:
         "The seed-42 split stratifies by churn; the fit data alone supports five stratified "
         "folds. Logistic regression offers a regularized additive baseline. A 160-tree "
         "forest with eight samples minimum per leaf allows nonlinearities and interactions. "
-        "The constant prior verifies that ranking improves on prevalence."
+        "Gradient boosting uses 100 depth-two stages. The single-hidden-layer MLP has 24 units "
+        "and stops early on an internal fold-training subset, with a 180-iteration cap. "
+        "No hyperparameter search or additional libraries were used."
     )
-    table(experiments(metrics), [182, 72, 69, 76, 75])
+    table(experiments(metrics), [174, 58, 55, 64, 56, 67])
     cv = metrics["cv"]
+    ranked = sorted(cv, key=lambda row: row["ap_mean"], reverse=True)
     para(
-        f"The forest ablation changed mean AP by {cv[4]['ap_mean'] - cv[3]['ap_mean']:+.4f}; "
-        f"the logistic ablation changed it by {cv[2]['ap_mean'] - cv[1]['ap_mean']:+.4f}. "
-        "The configured AP decision selects the highest mean. These small differences "
-        "relative to fold variability do not establish a reproducible improvement."
+        f"{ranked[0]['model']} led by {ranked[0]['ap_mean'] - ranked[1]['ap_mean']:.4f} AP. "
+        "The edge is small relative to fold variability. Accuracy uses each estimator's "
+        "default class decision, not the eventual review cutoff. The original experiment is "
+        "archived separately; the same holdout was reused only after the new policy was frozen. "
+        "It is not a new blind test."
     )
 
     section("06 / TEST RESULTS", "Ranking and probability quality")
@@ -338,7 +344,7 @@ def pdf_report(metrics: dict, eda: dict, fit: dict, http: dict) -> None:
         [
             ["Held-out model", "Average precision", "ROC-AUC", "Brier"],
             [
-                "Selected forest",
+                artifact["model"],
                 f"{scores['average_precision']:.4f}",
                 f"{scores['roc_auc']:.4f}",
                 f"{scores['brier']:.4f}",
@@ -354,7 +360,7 @@ def pdf_report(metrics: dict, eda: dict, fit: dict, http: dict) -> None:
     )
     image(
         FIGURES / "evaluation.png",
-        "Figure 2. Held-out precision–recall and reliability (nonempty equal-width bins).",
+        "Figure 3. Held-out precision–recall and reliability (nonempty equal-width bins).",
     )
     para(
         "ROC-AUC summarizes positive-versus-negative ranking across cutoffs. AP weights "
@@ -365,8 +371,8 @@ def pdf_report(metrics: dict, eda: dict, fit: dict, http: dict) -> None:
     para(
         f"A sigmoid fitted on a separate calibration subset gave policy Brier "
         f"{policy['brier']['sigmoid']:.4f} versus raw {policy['brier']['raw']:.4f}. "
-        f"The served method was therefore {artifact['probability_method']}. On the untouched "
-        f"test set the sigmoid gave {test['brier_by_method']['sigmoid']:.4f}; no selection "
+        f"The served method was therefore {artifact['probability_method']}. On the fixed "
+        f"holdout the sigmoid gave {test['brier_by_method']['sigmoid']:.4f}; no selection "
         "was changed using this result. Sparse reliability bins are noisy."
     )
 
@@ -374,7 +380,7 @@ def pdf_report(metrics: dict, eda: dict, fit: dict, http: dict) -> None:
     table(cuts, [70, 75, 64, 54, 54, 80, 77])
     image(
         FIGURES / "policy_importance.png",
-        "Figure 3. Left: validation cutoff sweep. Right: held-out importance.",
+        "Figure 4. Left: validation cutoff sweep. Right: held-out importance.",
     )
     selected, default = test["decisions"], test["default_decisions"]
     para(
@@ -446,7 +452,7 @@ def pdf_report(metrics: dict, eda: dict, fit: dict, http: dict) -> None:
     if screenshot.exists():
         image(
             screenshot,
-            "Figure 4. Browser capture from the locally running dashboard.",
+            "Figure 5. Browser capture from the locally running dashboard.",
             max_width=425,
             max_height=320,
         )
@@ -647,14 +653,16 @@ def slide_deck(metrics: dict, eda: dict, http: dict) -> None:
     )
 
     page = slide("One fitted pipeline, two interfaces", "04 / Architecture")
-    points(
+    graphic(page, FIGURES / "architecture.png", 0.72, 1.98, 11.85, 4.05)
+    textbox(
         page,
-        [
-            "Pinned CSV → schema checks → fixed stratified splits",
-            "Fit-only CV → fitted sklearn pipeline → separate validation policy",
-            "Trusted joblib bundle → shared validation and prediction",
-            "FastAPI returns JSON; Streamlit invokes the same functions in-process.",
-        ],
+        0.74,
+        6.14,
+        11.8,
+        0.58,
+        "FastAPI returns JSON; Streamlit uses the same inference functions in-process.",
+        size=17,
+        color=SLATE,
     )
 
     page = slide("Treat missing values before scoring", "05 / Preprocessing")
@@ -695,22 +703,24 @@ def slide_deck(metrics: dict, eda: dict, http: dict) -> None:
         5.19,
         11.8,
         1.1,
-        "Seed 42; AP is the primary ranking metric for the minority churn label.",
+        "Same seed-42 split and five training folds. AP selects the model; the reused "
+        "holdout does not select or tune it.",
         size=20,
     )
 
-    page = slide("The engineered forest ranks first by a small margin", "07 / Model comparison")
-    editable_table(page, experiments(metrics, short=True), [4.15, 1.88, 1.88, 1.88, 1.88])
+    page = slide("Expanded comparison: seven configurations", "07 / Model comparison")
+    editable_table(
+        page, experiments(metrics, short=True), [3.80, 1.55, 1.50, 1.55, 1.50, 1.65], y=1.88
+    )
     textbox(
         page,
         0.74,
-        5.37,
+        5.95,
         11.8,
         1.12,
-        f"Held-out AP {test['scores']['average_precision']:.3f} "
-        f"(prior {test['baseline']['average_precision']:.3f}); ROC-AUC "
-        f"{test['scores']['roc_auc']:.3f}. Feature gains are inconclusive.",
-        size=20,
+        f"{metrics['model']['model']} selected on CV; the lead is small. Held-out "
+        f"AP {test['scores']['average_precision']:.3f}; ROC-AUC {test['scores']['roc_auc']:.3f}.",
+        size=17,
     )
 
     page = slide("A lower cutoff trades precision for recall", "08 / Risk policy")
@@ -722,13 +732,14 @@ def slide_deck(metrics: dict, eda: dict, http: dict) -> None:
         3.8,
         2.88,
         2.48,
-        f"Raw scores retained.\n\nPolicy Brier:\nraw {policy['brier']['raw']:.4f}\n"
+        f"Served: {metrics['model']['probability_method']}.\n\nPolicy Brier:\n"
+        f"raw {policy['brier']['raw']:.4f}\n"
         f"sigmoid {policy['brier']['sigmoid']:.4f}",
         size=17,
         color=SLATE,
     )
 
-    page = slide("Tenure and contract lead global reliance", "09 / Explainability")
+    page = slide("Global feature reliance", "09 / Explainability")
     graphic(page, FIGURES / "policy_importance.png", 0.73, 2.11, 11.7, 4.13)
     textbox(
         page,
@@ -794,6 +805,8 @@ def main() -> None:
         metrics_file,
         ("evaluation", "eda_full", "eda_fit", "http_verification"),
     )
+    if http["health"]["response"]["model_version"] != metrics["model"]["version"]:
+        raise ValueError("HTTP evidence is stale. Restart both servers and run scripts.smoke_http.")
     pdf_report(metrics, eda, fit, http)
     slide_deck(metrics, eda, http)
 

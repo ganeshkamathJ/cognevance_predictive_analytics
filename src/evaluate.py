@@ -18,12 +18,132 @@ from src.data import observed_by
 
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt  # noqa: E402
+from matplotlib.patches import FancyBboxPatch  # noqa: E402
 from matplotlib.ticker import PercentFormatter  # noqa: E402
 
 NAVY = "#173552"
 TEAL = "#287c76"
 SLATE = "#586981"
 THRESHOLDS = tuple(round(step / 100, 2) for step in range(5, 100, 5))
+
+
+def make_architecture_figure() -> None:
+    """Draw the actual offline training and local serving flows."""
+    fig, ax = plt.subplots(figsize=(11, 3.63))
+    ax.set(position=[0, 0, 1, 1], xlim=(0, 1), ylim=(0, 1))
+    ax.axis("off")
+    nodes = {
+        "data": (
+            0,
+            0,
+            "Pinned IBM CSV",
+            "Verify checksum and schema\nInspect fit-only distributions",
+        ),
+        "split": (
+            1,
+            0,
+            "Stratified split",
+            "Fit / calibration / policy / test\nFixed seed and disjoint IDs",
+        ),
+        "fit": (2, 0, "Fit and compare", "Fold-local preprocessing\nFive-fold AP selects model"),
+        "freeze": (
+            3,
+            0,
+            "Freeze policy",
+            "Separate validation subsets\nPick score method and cutoff",
+        ),
+        "deliver": (
+            0,
+            1,
+            "Submission",
+            "Evaluation figures and tables\nPDF report and editable slides",
+        ),
+        "evaluate": (
+            1,
+            1,
+            "Held-out evaluation",
+            "Ranking, Brier and cutoff errors\nPermutation importance",
+        ),
+        "bundle": (
+            3,
+            1,
+            "Versioned joblib bundle",
+            "Fitted pipeline + score method\nThreshold and model metadata",
+        ),
+        "views": (
+            1,
+            2,
+            "Streamlit analytics",
+            "Historical labels and cohort risk\nFrozen evaluation views",
+        ),
+        "interfaces": (
+            2,
+            2,
+            "FastAPI and Streamlit",
+            "Single and batch scoring\nJSON or dashboard / CSV",
+        ),
+        "score": (
+            3,
+            2,
+            "Shared inference",
+            "Validate and score features\nProbability plus review flag",
+        ),
+    }
+
+    def center(column, row):
+        return 0.127 + 0.248 * column, 0.825 - 0.325 * row
+
+    half_w, half_h = 0.109, 0.115
+    for column, row, title, details in nodes.values():
+        x, y = center(column, row)
+        ax.add_patch(
+            FancyBboxPatch(
+                (x - half_w, y - half_h),
+                2 * half_w,
+                2 * half_h,
+                boxstyle="round,pad=0.003,rounding_size=0.01",
+                facecolor="#f1f5f9" if row < 2 else "#eaf4f2",
+                edgecolor="#b8c6d5",
+                linewidth=0.9,
+            )
+        )
+        ax.text(
+            x,
+            y + 0.046,
+            title,
+            ha="center",
+            va="center",
+            color=NAVY,
+            fontsize=12.5,
+            fontweight="bold",
+        )
+        ax.text(x, y - 0.035, details, ha="center", va="center", color=SLATE, fontsize=9.5)
+
+    for src, dst in (
+        ("data", "split"),
+        ("split", "fit"),
+        ("fit", "freeze"),
+        ("freeze", "bundle"),
+        ("split", "evaluate"),
+        ("bundle", "evaluate"),
+        ("evaluate", "deliver"),
+        ("bundle", "score"),
+        ("score", "interfaces"),
+        ("evaluate", "views"),
+        ("interfaces", "views"),
+    ):
+        a, b = (center(*nodes[key][:2]) for key in (src, dst))
+        if a[0] == b[0]:
+            start, end = (a[0], a[1] - half_h), (b[0], b[1] + half_h)
+        else:
+            direction = 1 if a[0] < b[0] else -1
+            start, end = (a[0] + direction * half_w, a[1]), (b[0] - direction * half_w, b[1])
+        ax.annotate(
+            "", xy=end, xytext=start, arrowprops={"arrowstyle": "-|>", "color": TEAL, "lw": 1.3}
+        )
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIGURES / "architecture.png", dpi=180, facecolor="white")
+    plt.close(fig)
 
 
 def decision_metrics(y: pd.Series | np.ndarray, scores: np.ndarray, threshold: float) -> dict:

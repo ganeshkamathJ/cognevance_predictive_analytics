@@ -3,16 +3,16 @@
     "status": 200,
     "response": {
       "status": "ok",
-      "model_version": "telco-1-16320c9c"
+      "model_version": "telco-2-16320c9c"
     }
   },
   "single": {
     "status": 200,
     "response": {
-      "churn_probability": 0.6392108711061862,
+      "churn_probability": 0.6256876986137332,
       "flagged": true,
-      "threshold": 0.35,
-      "model_version": "telco-1-16320c9c"
+      "threshold": 0.25,
+      "model_version": "telco-2-16320c9c"
     },
     "illustrative_request": {
       "tenure": 8,
@@ -39,19 +39,19 @@
   "batch": {
     "status": 200,
     "response": {
-      "model_version": "telco-1-16320c9c",
+      "model_version": "telco-2-16320c9c",
       "predictions": [
         {
-          "churn_probability": 0.6392108711061862,
+          "churn_probability": 0.6256876986137332,
           "flagged": true,
-          "threshold": 0.35,
-          "model_version": "telco-1-16320c9c"
+          "threshold": 0.25,
+          "model_version": "telco-2-16320c9c"
         },
         {
-          "churn_probability": 0.34374636473223236,
+          "churn_probability": 0.21551606107151924,
           "flagged": false,
-          "threshold": 0.35,
-          "model_version": "telco-1-16320c9c"
+          "threshold": 0.25,
+          "model_version": "telco-2-16320c9c"
         }
       ]
     },
