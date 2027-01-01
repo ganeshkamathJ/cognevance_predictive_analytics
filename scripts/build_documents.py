@@ -2,6 +2,7 @@
 
 import json
 import logging
+from datetime import UTC, datetime
 from html import escape
 from pathlib import Path
 
@@ -30,6 +31,9 @@ TEAL = "#287c76"
 PALE = "#eef3f7"
 STUDENT = "Ganesh Kamath J."
 IBM_DOC = "https://www.ibm.com/docs/en/cognos-analytics/12.1.x?topic=samples-telco-customer-churn"
+CREDITS_URL = (
+    "https://github.com/ganeshkamathJ/cognevance_predictive_analytics#references-and-disclosure"
+)
 logger = logging.getLogger(__name__)
 
 
@@ -496,8 +500,7 @@ def pdf_report(metrics: dict, eda: dict, fit: dict, http: dict) -> None:
         f'permutation_importance.html" color="{TEAL}">permutation importance guide</link>.'
     )
     para(
-        "AI assistance was used to generate and revise code and submission materials; "
-        "reported results come from the recorded local runs. Student: Ganesh Kamath J.",
+        f'<link href="{CREDITS_URL}" color="{TEAL}">Project credits and AI-use disclosure</link>.',
         "CaptionSmall",
     )
 
@@ -521,8 +524,12 @@ def slide_deck(metrics: dict, eda: dict, http: dict) -> None:
     presentation = Presentation()
     presentation.slide_width = Inches(13.333)
     presentation.slide_height = Inches(7.5)
-    presentation.core_properties.author = STUDENT
-    presentation.core_properties.title = "Telco customer churn"
+    properties = presentation.core_properties
+    properties.author = STUDENT
+    properties.title = "Telco customer churn"
+    properties.comments = ""
+    properties.last_modified_by = ""
+    properties.created = properties.modified = datetime.now(UTC)
     test, policy = metrics["test"], metrics["policy"]
 
     def rgb(value: str):
@@ -543,6 +550,7 @@ def slide_deck(metrics: dict, eda: dict, http: dict) -> None:
             paragraph.font.size = Pt(size)
             paragraph.font.bold = bold
             paragraph.font.color.rgb = rgb(color)
+        return frame
 
     def slide(title: str, label: str):
         page = presentation.slides.add_slide(presentation.slide_layouts[6])
@@ -783,17 +791,18 @@ def slide_deck(metrics: dict, eda: dict, http: dict) -> None:
         size=21,
         spacing=0.86,
     )
-    textbox(
+    credits = textbox(
         page,
         0.74,
         5.02,
         11.7,
         1.20,
         "Sources: IBM Telco Customer Churn sample; scikit-learn documentation.\n"
-        "AI assistance used for code and materials; metrics are from local runs.",
+        "Project credits and AI-use disclosure",
         size=17,
         color=SLATE,
     )
+    credits.paragraphs[-1].runs[0].hyperlink.address = CREDITS_URL
     path = REPORTS / "presentation.pptx"
     presentation.save(path)
     logger.info("Wrote %s", path)
