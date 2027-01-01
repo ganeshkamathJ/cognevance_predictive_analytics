@@ -1,6 +1,10 @@
-# Telco Customer Churn
+# ChurnSense AI — Telco Customer Churn
 
-A local predictive analytics project for evaluating and demonstrating a retention-review queue. It uses the [IBM Telco Customer Churn sample](data/README.md): **7,043 accounts × 21 columns**, including 1,869 churn labels (26.5%). IBM describes the business as fictional. The model estimates resemblance to observed churn cases; it is not validated as a forecast of future customer behavior.
+**Author:** Ganesh Kamath J. · AIML internship project
+
+A retention team with limited time needs to decide which accounts to review first. This project tests whether a churn classifier can rank accounts better than a constant-prior baseline and measures how a review threshold changes the number of missed churn cases and unnecessary reviews. FastAPI serves the model locally, and Streamlit separates observed churn from model scores.
+
+The [IBM Telco Customer Churn sample](data/README.md) describes a fictional business: **7,043 accounts, 19 predictors, one ID, and one churn label**. The positive class contains 1,869 accounts (26.5%). The data has no dated observation or outcome window, so the scores are not validated forecasts of future churn.
 
 ## Reproduce the project
 
@@ -14,15 +18,19 @@ python -m src.data --download
 python -m src.train
 ```
 
-On macOS/Linux use `source .venv/bin/activate`. A fresh clone contains the evaluation JSON, figures and metadata, but deliberately not the IBM CSV or joblib binary. The download verifies the pinned CSV digest. Training regenerates `models/best_model.joblib`, `models/model_metadata.json`, the current evaluation and EDA JSON, and the figures. The archived original results are not overwritten. Load only artifacts you trust.
+On macOS/Linux use `source .venv/bin/activate`. The IBM CSV and joblib file are not distributed in Git. The download verifies the pinned CSV digest, and training builds `models/best_model.joblib` and regenerates the current evaluation artifacts. The [archived original evaluation](reports/metrics/evaluation_original.json) is not overwritten. Only load joblib artifacts you trust.
+
+## System architecture
 
 ![Pipeline diagram from pinned CSV through training, evaluation, and shared local inference](reports/figures/architecture.png)
 
-The API loads once per worker; Streamlit calls the shared inference code directly. The dashboard also reads the historical CSV and saved evaluation evidence.
+Training produces a fitted preprocessing pipeline and classifier, a selected cutoff, and version metadata. FastAPI loads the bundle once per worker. Streamlit calls the shared scoring functions directly and uses the source CSV and evaluation JSON for its analysis views.
 
-## What was measured
+## Preprocessing and model evaluation
 
-The seed-42 fit/calibration/policy/test partitions contain 4,225 / 704 / 705 / 1,409 rows. The [EDA notebook](notebooks/01_exploratory_data_analysis.ipynb) uses only fit data. IDs and targets are excluded from model inputs. The 11 blank totals in the full sample all occur at zero tenure; these become zero. Other missing numeric values use a fold median; missing categories use a fold mode. Scaling and one-hot encoding are also fitted inside each CV fold. Unseen string categories use an all-zero encoding for that field, and are not guaranteed to yield reliable scores.
+The seed-42 fit, calibration, policy and test partitions contain 4,225 / 704 / 705 / 1,409 rows. The [EDA notebook](notebooks/01_exploratory_data_analysis.ipynb) uses only fit data. The ID and target are excluded from model inputs. Blank total charges become zero only for zero-tenure accounts. Otherwise, missing numeric values use the fitted median and missing categories use the fitted mode. Imputation, scaling and one-hot encoding are fitted inside each CV training fold; unseen string categories encode as all zeros for that field.
+
+The engineered variants test two signals: the number of active service add-ons and the difference between current monthly charges and average historical charges per month. The latter is undefined at zero tenure and is handled by imputation. The ablation did not show a clear benefit.
 
 | Candidate | Five-fold mean AP | AP fold SD | Mean ROC-AUC | Mean Brier ↓ | Mean accuracy |
 |---|---:|---:|---:|---:|---:|
@@ -34,13 +42,13 @@ The seed-42 fit/calibration/policy/test partitions contain 4,225 / 704 / 705 / 1
 | Gradient boosting | **.6719** | .0181 | .8499 | .1337 | .8040 |
 | MLP | .6424 | .0347 | .8335 | .1405 | .7920 |
 
-The expanded experiment kept the original fit partition and five folds. Two fixed configurations were added on the base features: 100 shallow gradient-boosting stages and a 24-unit single-hidden-layer MLP (at most 180 iterations, with early stopping on an internal subset of the fold-training rows). No TensorFlow, new dependencies, or hyperparameter search. Accuracy uses each estimator’s default class decision; **mean AP** selects the winner. Gradient boosting led the original engineered forest by about .0006 AP, small relative to fold variability. The original feature ablations still show no clear benefit. See the [unaltered original evaluation](reports/metrics/evaluation_original.json).
+The expanded experiment added fixed gradient boosting and MLP configurations to the original five folds. Accuracy uses each estimator’s default class decision; selection uses **mean average precision (AP)**. Gradient boosting led the engineered forest by about .0006 AP, small relative to fold variability.
 
 Raw probabilities had lower policy-validation Brier than sigmoid (.1365 vs .1369). The **.25** threshold minimized the illustrative `3 × FN + FP` cost over the validation grid. Neither choice used test labels. The fixed holdout was reused after freezing the expanded model and policy; it is not a new blind test.
 
 On the holdout, **AP .6677, ROC-AUC .8462, Brier .1352** versus the constant-prior baseline’s **.2654, .5000, .1950**. At .25, precision was **51.0%**, recall **79.4%**, F1 **.6213**, and accuracy **74.3%** (TP 297, FP 285, FN 77, TN 750). Compared to .50, it caught 110 more churn cases and added 189 false positives. These are benchmark decisions, not estimated retention savings.
 
-Global permutation importance ranked tenure, contract and internet service highest. Importance measures reliance, not causation or the reason for an individual prediction. See [expanded metrics](reports/metrics/evaluation.json), [figures](reports/figures/), and the [technical report](reports/project_report.pdf).
+Global permutation importance ranked tenure, contract and internet service highest. Importance measures model reliance, not causation or the reason for an individual prediction. See the [evaluation results](reports/metrics/evaluation.json) and [technical report](reports/project_report.pdf).
 
 ## Run the local dashboard and API
 
@@ -66,9 +74,20 @@ The smoke script sends real localhost HTTP requests and saves the [complete exam
 
 Docker support is provided: run `docker compose up --build` after acquiring data and training. The services mount the artifacts read-only and bind published ports to loopback. **Docker was not available for execution in the verification environment.** No cloud deployment is claimed. Do not expose the unauthenticated demo or upload real customer data.
 
-[Business Overview screenshot](reports/screenshots/business_overview.png) · [Model Evaluation screenshot](reports/screenshots/model_evaluation.png)
-
 ![Locally verified Business Overview dashboard](reports/screenshots/business_overview.png)
+
+[Model Evaluation screenshot](reports/screenshots/model_evaluation.png)
+
+## Project structure
+
+| Path | Contents |
+|---|---|
+| [`src/`](src/) | Data validation, preprocessing, training, evaluation and inference |
+| [`app/`](app/) | FastAPI service and Streamlit dashboard |
+| [`notebooks/`](notebooks/) | Exploratory analysis of the fit partition |
+| [`models/`](models/) | Model metadata; trained joblib is generated locally |
+| [`reports/`](reports/) | Evaluation data, figures, screenshots, report and presentation |
+| [`tests/`](tests/) and [`scripts/`](scripts/) | Test suite, HTTP smoke check and report generation |
 
 ## Tests and submission materials
 
@@ -80,10 +99,15 @@ python -m ruff format --check .
 python -m scripts.build_documents
 ```
 
-Building the documents requires the outputs of training and `scripts.smoke_http`. See [BUILD_STATUS.md](BUILD_STATUS.md) for verification results and scope, the [editable slides](reports/presentation.pptx) for the demo, and the [viva guide](VIVA_GUIDE.md) for code references and discussion.
+Building the documents requires the outputs of training and `scripts.smoke_http`. See the [internship requirements and deliverables](docs/submission.md), [editable slides](reports/presentation.pptx), and [viva guide](VIVA_GUIDE.md).
 
 ## Limits and next steps
 
 The data does not provide observation dates or a verified future label window. Billing inputs must be checked against an as-of timestamp in real use. Thirteen holdout rows share predictor profiles with distinct fit-set IDs; temporal and profile-grouped tests would be stronger checks. Demographic and service features can act as proxies, and subgroup errors differed on the holdout. Before any operational use, validate using newer labeled cohorts, monitor calibration and error rates, and test retention actions against actual costs and outcomes.
 
-**Student:** Ganesh Kamath J. **Data attribution:** IBM. **AI assistance:** AI was used to generate and revise code, documentation and submission materials. Metrics, API examples and screenshots come from recorded local executions.
+## References and disclosure
+
+- [IBM dataset provenance, pinned source and redistribution notes](data/README.md).
+- scikit-learn documentation: [average precision](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.average_precision_score.html), [probability calibration](https://scikit-learn.org/stable/modules/calibration.html) and [permutation importance](https://scikit-learn.org/stable/modules/permutation_importance.html).
+
+**AI assistance:** AI was used to generate and revise code, documentation and submission materials. Metrics, API examples and screenshots come from recorded local executions.
