@@ -99,7 +99,7 @@ python -m ruff format --check .
 python -m scripts.build_documents
 ```
 
-Building the documents requires the outputs of training and `scripts.smoke_http`. See the [internship requirements and deliverables](docs/submission.md), [editable slides](reports/presentation.pptx), and [viva guide](VIVA_GUIDE.md).
+Building the documents requires the outputs of training and `scripts.smoke_http`. See the [internship requirements and deliverables](docs/submission.md) and [editable slides](reports/presentation.pptx).
 
 ## Limits and next steps
 

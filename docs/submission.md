@@ -21,7 +21,7 @@
 | Trained AI model | `models/best_model.joblib`, generated with [`python -m src.train`](../README.md#reproduce-the-project); [model metadata](../models/model_metadata.json) is tracked. |
 | Deployment files/API | [FastAPI](../app/api.py), [Dockerfile](../Dockerfile) and [Compose configuration](../docker-compose.yml). Docker execution was not verified. |
 | Visualization dashboards | [Streamlit](../app/dashboard.py) and [browser captures](../reports/screenshots/) |
-| Project documentation | [README](../README.md), [EDA notebook](../notebooks/01_exploratory_data_analysis.ipynb) and [viva guide](../VIVA_GUIDE.md) |
+| Project documentation | [README](../README.md) and [EDA notebook](../notebooks/01_exploratory_data_analysis.ipynb) |
 | Presentation/report | [Editable PowerPoint](../reports/presentation.pptx) and [PDF report](../reports/project_report.pdf) |
 | GitHub repository link | [Public repository](https://github.com/ganeshkamathJ/cognevance_predictive_analytics) |
 

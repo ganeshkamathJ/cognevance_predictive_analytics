@@ -10,6 +10,7 @@ venv/
 .streamlit/secrets.toml
 /AGENTS.md
 /BUILD_STATUS.md
+/VIVA_GUIDE.md
 /.local/
 data/raw/
 models/*.joblib
