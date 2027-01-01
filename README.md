@@ -110,4 +110,4 @@ The data does not provide observation dates or a verified future label window. B
 - [IBM dataset provenance, pinned source and redistribution notes](data/README.md).
 - scikit-learn documentation: [average precision](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.average_precision_score.html), [probability calibration](https://scikit-learn.org/stable/modules/calibration.html) and [permutation importance](https://scikit-learn.org/stable/modules/permutation_importance.html).
 
-**AI assistance:** AI was used to generate and revise code, documentation and submission materials. Metrics, API examples and screenshots come from recorded local executions.
+
