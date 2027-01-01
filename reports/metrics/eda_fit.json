@@ -1,0 +1,191 @@
+{
+  "rows": 4225,
+  "columns": 21,
+  "churned": 1121,
+  "churn_rate": 0.26532544378698225,
+  "missing": {
+    "TotalCharges": 7
+  },
+  "zero_tenure": 7,
+  "zero_tenure_missing_total": 7,
+  "duplicate_profiles_excluding_id_and_target": 15,
+  "numeric": {
+    "tenure": {
+      "count": 4225.0,
+      "mean": 32.2944378698,
+      "std": 24.6679449752,
+      "min": 0.0,
+      "25%": 9.0,
+      "50%": 29.0,
+      "75%": 56.0,
+      "max": 72.0
+    },
+    "MonthlyCharges": {
+      "count": 4225.0,
+      "mean": 64.7764615385,
+      "std": 29.9891861492,
+      "min": 18.4,
+      "25%": 35.75,
+      "50%": 70.4,
+      "75%": 89.75,
+      "max": 118.75
+    },
+    "TotalCharges": {
+      "count": 4218.0,
+      "mean": 2287.8352773826,
+      "std": 2280.3243518068,
+      "min": 18.85,
+      "25%": 386.05,
+      "50%": 1385.3,
+      "75%": 3832.9,
+      "max": 8684.8
+    }
+  },
+  "categorical": {
+    "gender": {
+      "Male": 2139,
+      "Female": 2086
+    },
+    "SeniorCitizen": {
+      "0": 3534,
+      "1": 691
+    },
+    "Partner": {
+      "No": 2189,
+      "Yes": 2036
+    },
+    "Dependents": {
+      "No": 2968,
+      "Yes": 1257
+    },
+    "PhoneService": {
+      "Yes": 3795,
+      "No": 430
+    },
+    "MultipleLines": {
+      "No": 2015,
+      "Yes": 1780,
+      "No phone service": 430
+    },
+    "InternetService": {
+      "Fiber optic": 1843,
+      "DSL": 1474,
+      "No": 908
+    },
+    "OnlineSecurity": {
+      "No": 2103,
+      "Yes": 1214,
+      "No internet service": 908
+    },
+    "OnlineBackup": {
+      "No": 1832,
+      "Yes": 1485,
+      "No internet service": 908
+    },
+    "DeviceProtection": {
+      "No": 1864,
+      "Yes": 1453,
+      "No internet service": 908
+    },
+    "TechSupport": {
+      "No": 2082,
+      "Yes": 1235,
+      "No internet service": 908
+    },
+    "StreamingTV": {
+      "Yes": 1660,
+      "No": 1657,
+      "No internet service": 908
+    },
+    "StreamingMovies": {
+      "No": 1672,
+      "Yes": 1645,
+      "No internet service": 908
+    },
+    "Contract": {
+      "Month-to-month": 2326,
+      "Two year": 1034,
+      "One year": 865
+    },
+    "PaperlessBilling": {
+      "Yes": 2524,
+      "No": 1701
+    },
+    "PaymentMethod": {
+      "Electronic check": 1410,
+      "Mailed check": 980,
+      "Bank transfer (automatic)": 926,
+      "Credit card (automatic)": 909
+    }
+  },
+  "segments": {
+    "Contract": [
+      {
+        "Contract": "Month-to-month",
+        "customers": 2326,
+        "churned": 1002,
+        "churn_rate": 0.4307824591573517
+      },
+      {
+        "Contract": "One year",
+        "customers": 865,
+        "churned": 93,
+        "churn_rate": 0.10751445086705202
+      },
+      {
+        "Contract": "Two year",
+        "customers": 1034,
+        "churned": 26,
+        "churn_rate": 0.025145067698259187
+      }
+    ],
+    "InternetService": [
+      {
+        "InternetService": "DSL",
+        "customers": 1474,
+        "churned": 275,
+        "churn_rate": 0.1865671641791045
+      },
+      {
+        "InternetService": "Fiber optic",
+        "customers": 1843,
+        "churned": 780,
+        "churn_rate": 0.4232230059685296
+      },
+      {
+        "InternetService": "No",
+        "customers": 908,
+        "churned": 66,
+        "churn_rate": 0.07268722466960352
+      }
+    ],
+    "SeniorCitizen": [
+      {
+        "SeniorCitizen": 0,
+        "customers": 3534,
+        "churned": 839,
+        "churn_rate": 0.2374080362195812
+      },
+      {
+        "SeniorCitizen": 1,
+        "customers": 691,
+        "churned": 282,
+        "churn_rate": 0.4081041968162084
+      }
+    ],
+    "gender": [
+      {
+        "gender": "Female",
+        "customers": 2086,
+        "churned": 565,
+        "churn_rate": 0.2708533077660594
+      },
+      {
+        "gender": "Male",
+        "customers": 2139,
+        "churned": 556,
+        "churn_rate": 0.25993454885460493
+      }
+    ]
+  }
+}

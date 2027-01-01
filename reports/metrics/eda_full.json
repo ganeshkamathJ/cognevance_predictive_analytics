@@ -1,0 +1,191 @@
+{
+  "rows": 7043,
+  "columns": 21,
+  "churned": 1869,
+  "churn_rate": 0.2653698707936959,
+  "missing": {
+    "TotalCharges": 11
+  },
+  "zero_tenure": 11,
+  "zero_tenure_missing_total": 11,
+  "duplicate_profiles_excluding_id_and_target": 40,
+  "numeric": {
+    "tenure": {
+      "count": 7043.0,
+      "mean": 32.3711486582,
+      "std": 24.5594810231,
+      "min": 0.0,
+      "25%": 9.0,
+      "50%": 29.0,
+      "75%": 55.0,
+      "max": 72.0
+    },
+    "MonthlyCharges": {
+      "count": 7043.0,
+      "mean": 64.7616924606,
+      "std": 30.0900470977,
+      "min": 18.25,
+      "25%": 35.5,
+      "50%": 70.35,
+      "75%": 89.85,
+      "max": 118.75
+    },
+    "TotalCharges": {
+      "count": 7032.0,
+      "mean": 2283.3004408419,
+      "std": 2266.7713618831,
+      "min": 18.8,
+      "25%": 401.45,
+      "50%": 1397.475,
+      "75%": 3794.7375,
+      "max": 8684.8
+    }
+  },
+  "categorical": {
+    "gender": {
+      "Male": 3555,
+      "Female": 3488
+    },
+    "SeniorCitizen": {
+      "0": 5901,
+      "1": 1142
+    },
+    "Partner": {
+      "No": 3641,
+      "Yes": 3402
+    },
+    "Dependents": {
+      "No": 4933,
+      "Yes": 2110
+    },
+    "PhoneService": {
+      "Yes": 6361,
+      "No": 682
+    },
+    "MultipleLines": {
+      "No": 3390,
+      "Yes": 2971,
+      "No phone service": 682
+    },
+    "InternetService": {
+      "Fiber optic": 3096,
+      "DSL": 2421,
+      "No": 1526
+    },
+    "OnlineSecurity": {
+      "No": 3498,
+      "Yes": 2019,
+      "No internet service": 1526
+    },
+    "OnlineBackup": {
+      "No": 3088,
+      "Yes": 2429,
+      "No internet service": 1526
+    },
+    "DeviceProtection": {
+      "No": 3095,
+      "Yes": 2422,
+      "No internet service": 1526
+    },
+    "TechSupport": {
+      "No": 3473,
+      "Yes": 2044,
+      "No internet service": 1526
+    },
+    "StreamingTV": {
+      "No": 2810,
+      "Yes": 2707,
+      "No internet service": 1526
+    },
+    "StreamingMovies": {
+      "No": 2785,
+      "Yes": 2732,
+      "No internet service": 1526
+    },
+    "Contract": {
+      "Month-to-month": 3875,
+      "Two year": 1695,
+      "One year": 1473
+    },
+    "PaperlessBilling": {
+      "Yes": 4171,
+      "No": 2872
+    },
+    "PaymentMethod": {
+      "Electronic check": 2365,
+      "Mailed check": 1612,
+      "Bank transfer (automatic)": 1544,
+      "Credit card (automatic)": 1522
+    }
+  },
+  "segments": {
+    "Contract": [
+      {
+        "Contract": "Month-to-month",
+        "customers": 3875,
+        "churned": 1655,
+        "churn_rate": 0.4270967741935484
+      },
+      {
+        "Contract": "One year",
+        "customers": 1473,
+        "churned": 166,
+        "churn_rate": 0.11269517990495587
+      },
+      {
+        "Contract": "Two year",
+        "customers": 1695,
+        "churned": 48,
+        "churn_rate": 0.02831858407079646
+      }
+    ],
+    "InternetService": [
+      {
+        "InternetService": "DSL",
+        "customers": 2421,
+        "churned": 459,
+        "churn_rate": 0.1895910780669145
+      },
+      {
+        "InternetService": "Fiber optic",
+        "customers": 3096,
+        "churned": 1297,
+        "churn_rate": 0.4189276485788114
+      },
+      {
+        "InternetService": "No",
+        "customers": 1526,
+        "churned": 113,
+        "churn_rate": 0.07404980340760157
+      }
+    ],
+    "SeniorCitizen": [
+      {
+        "SeniorCitizen": 0,
+        "customers": 5901,
+        "churned": 1393,
+        "churn_rate": 0.23606168446026096
+      },
+      {
+        "SeniorCitizen": 1,
+        "customers": 1142,
+        "churned": 476,
+        "churn_rate": 0.4168126094570928
+      }
+    ],
+    "gender": [
+      {
+        "gender": "Female",
+        "customers": 3488,
+        "churned": 939,
+        "churn_rate": 0.26920871559633025
+      },
+      {
+        "gender": "Male",
+        "customers": 3555,
+        "churned": 930,
+        "churn_rate": 0.2616033755274262
+      }
+    ]
+  }
+}

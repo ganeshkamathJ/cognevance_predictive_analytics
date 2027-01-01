@@ -1,0 +1,146 @@
+{
+  "health": {
+    "status": 200,
+    "response": {
+      "status": "ok",
+      "model_version": "telco-1-16320c9c"
+    }
+  },
+  "single": {
+    "status": 200,
+    "response": {
+      "churn_probability": 0.6392108711061862,
+      "flagged": true,
+      "threshold": 0.35,
+      "model_version": "telco-1-16320c9c"
+    },
+    "illustrative_request": {
+      "tenure": 8,
+      "MonthlyCharges": 79.85,
+      "TotalCharges": 643.35,
+      "gender": "Female",
+      "SeniorCitizen": 0,
+      "Partner": "No",
+      "Dependents": "No",
+      "PhoneService": "Yes",
+      "MultipleLines": "No",
+      "InternetService": "Fiber optic",
+      "OnlineSecurity": "No",
+      "OnlineBackup": "Yes",
+      "DeviceProtection": "No",
+      "TechSupport": "No",
+      "StreamingTV": "No",
+      "StreamingMovies": "No",
+      "Contract": "Month-to-month",
+      "PaperlessBilling": "Yes",
+      "PaymentMethod": "Electronic check"
+    }
+  },
+  "batch": {
+    "status": 200,
+    "response": {
+      "model_version": "telco-1-16320c9c",
+      "predictions": [
+        {
+          "churn_probability": 0.6392108711061862,
+          "flagged": true,
+          "threshold": 0.35,
+          "model_version": "telco-1-16320c9c"
+        },
+        {
+          "churn_probability": 0.34374636473223236,
+          "flagged": false,
+          "threshold": 0.35,
+          "model_version": "telco-1-16320c9c"
+        }
+      ]
+    },
+    "illustrative_request": {
+      "customers": [
+        {
+          "tenure": 8,
+          "MonthlyCharges": 79.85,
+          "TotalCharges": 643.35,
+          "gender": "Female",
+          "SeniorCitizen": 0,
+          "Partner": "No",
+          "Dependents": "No",
+          "PhoneService": "Yes",
+          "MultipleLines": "No",
+          "InternetService": "Fiber optic",
+          "OnlineSecurity": "No",
+          "OnlineBackup": "Yes",
+          "DeviceProtection": "No",
+          "TechSupport": "No",
+          "StreamingTV": "No",
+          "StreamingMovies": "No",
+          "Contract": "Month-to-month",
+          "PaperlessBilling": "Yes",
+          "PaymentMethod": "Electronic check"
+        },
+        {
+          "tenure": 8,
+          "MonthlyCharges": 79.85,
+          "TotalCharges": 643.35,
+          "gender": "Female",
+          "SeniorCitizen": 0,
+          "Partner": "No",
+          "Dependents": "No",
+          "PhoneService": "Yes",
+          "MultipleLines": "No",
+          "InternetService": "Fiber optic",
+          "OnlineSecurity": "No",
+          "OnlineBackup": "Yes",
+          "DeviceProtection": "No",
+          "TechSupport": "No",
+          "StreamingTV": "No",
+          "StreamingMovies": "No",
+          "Contract": "Two year",
+          "PaperlessBilling": "Yes",
+          "PaymentMethod": "Electronic check"
+        }
+      ]
+    }
+  },
+  "missing": {
+    "status": 422,
+    "response": {
+      "detail": [
+        {
+          "loc": [
+            "body",
+            "tenure"
+          ],
+          "msg": "Field required",
+          "type": "missing"
+        }
+      ],
+      "total_errors": 19
+    }
+  },
+  "invalid": {
+    "status": 422,
+    "response": {
+      "detail": [
+        {
+          "loc": [
+            "body",
+            "MonthlyCharges"
+          ],
+          "msg": "Input should be greater than or equal to 0",
+          "type": "greater_than_equal"
+        }
+      ]
+    }
+  },
+  "swagger": {
+    "status": 200
+  },
+  "openapi": {
+    "status": 200
+  },
+  "streamlit_health": {
+    "status": 200,
+    "response": "ok"
+  }
+}
